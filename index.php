@@ -34,6 +34,7 @@ $BANNERS = [
 ];
 $SERVICES = [
     ['url' => 'https://exbridge.jp/outsourcing/',               'title' => '業務のAI自動化（全48業務）', 'desc' => '外注・代行を探す前に。データ入力・経理・SNS運用などをAIの仕組みで社内に残す。'],
+    ['url' => 'https://kappstore.exbridge.jp/ai-2days#ref=xb4g-top', 'title' => '2日(8時間)でエンジニアと一緒につくる AI業務システム', 'desc' => '経営者向け・愛知県内。ストアの業務システム1つのソースコードを土台に、御社のデータで AI から使える業務システムを2日でつくる。', 'price' => '税込110,000円'],
     ['url' => 'https://kurage.exbridge.jp/vibe-prototype.html', 'title' => 'バイブプロトタイピング', 'desc' => '設計書から動くプロトタイプを最短1営業日で。', 'price' => '税込110,000円〜'],
     ['url' => 'https://kurage.exbridge.jp/vibe-oss.html',       'title' => 'バイブOSSカスタマイズ', 'desc' => 'OSSの日本語化・機能変更・サーバー構築を代行。', 'price' => '税込110,000円〜'],
     ['url' => 'https://kappstore.exbridge.jp/',                 'title' => 'Kurage App Store', 'desc' => '買い切りの業務システムと、OSS導入キットのお店。', 'price' => '買い切り'],
