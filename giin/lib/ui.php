@@ -579,6 +579,28 @@ function g_xpost(array $p): string
 
 
 /**
+ * AIシステム基盤の資料（右の欄・動画の下。2026-12-03 ユーザー指示「トラッカーの右側のPRのエリアの動画の下に、このPDFのエリアを縦型になるけど、うまく配置して」）。
+ * kappstore・vibeblog・exbridge.jp トップと同じ3つのボタン（資料・AI-IT顧問契約・2日で作る）。欄が320pxなので縦に積む。価格は書かない。
+ */
+function g_side_kiban(string $ref): string
+{
+    $r = g_e($ref);
+    $btn = 'display:block;text-align:center;padding:8px 10px;border-radius:10px;font-weight:700;font-size:13.5px;text-decoration:none;';
+    return '<section class="g-side-box" style="border:2px solid #0a8f85;background:#f2fbf9">'
+         . '<p style="margin:0 0 2px;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#0a8f85">PR・ご提案</p>'
+         . '<h2 class="g-side-h" style="line-height:1.45">AIシステム基盤を、AI-IT顧問契約で作りませんか</h2>'
+         . '<div style="display:flex;gap:10px;align-items:flex-start;margin:0 0 10px">'
+         . '<a href="https://exbridge.jp/pdf/ai-system-kiban.pdf#ref=' . $r . '-kiban" download="ai-system-kiban.pdf" style="flex:0 0 92px;display:block;border:1px solid #d5dee8;border-radius:6px;overflow:hidden;background:#fff">'
+         . '<img src="https://exbridge.jp/pdf/ai-system-kiban.png" width="992" height="1404" loading="lazy" alt="AIシステム基盤の説明資料（A4・1枚）" style="display:block;width:100%;height:auto"></a>'
+         . '<p style="margin:0;font-size:12.5px;line-height:1.7;color:#33424f">Copilot・ChatGPT を入れただけでは、業務は自動化されません。AIが受注・メール・会計などの業務システムを直接操作できる土台を、御社の業務に合わせて作ります。</p></div>'
+         . '<div style="display:grid;gap:6px">'
+         . '<a href="https://exbridge.jp/pdf/ai-system-kiban.pdf#ref=' . $r . '-kiban" download="ai-system-kiban.pdf" style="' . $btn . 'background:#0a8f85;color:#fff">資料をダウンロード（PDF・A4・1枚）</a>'
+         . '<a href="https://exbridge.jp/ai-it-komon.html#ref=' . $r . '-kiban" style="' . $btn . 'border:2px solid #0a8f85;color:#0a8f85;background:#fff;padding:6px 10px">AI-IT顧問契約を見る</a>'
+         . '<a href="https://kappstore.exbridge.jp/ai-2days#ref=' . $r . '-kiban-2days" style="' . $btn . 'border:2px solid #0a8f85;color:#0a8f85;background:#fff;padding:6px 10px">AI業務システムを2日で作る</a>'
+         . '</div></section>';
+}
+
+/**
  * 右の列（Yahoo の右上の動画枠のイメージ）。上に当社システムのPVを流すCM枠（kurage_web/kpv_cm.js）、
  * その下に災害系のデモへのリンク。広い画面では本文の右に、スマホでは本文の前（見出しのすぐ下）に出る。
  * 当社の公開先（xb4g.com）でだけ出す。配布版を置いたサイトからは当社へ通信しない。
@@ -618,6 +640,7 @@ function g_side_open(string $ref): string
     }
     return '<div class="g-cols"><aside class="g-side" aria-label="当社のシステム">'
          . '<div class="kpv-cm" data-ref="' . g_e($ref) . '"></div>'
+         . g_side_kiban($ref)
          . '<section class="g-side-box"><h2 class="g-side-h">国会・研究・省庁をつなぐ <small>Kurage</small></h2>'
          . '<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">' . $sb . '</div></section>'
          . '<section class="g-side-box"><h2 class="g-side-h">災害に備えるシステム</h2><ul class="g-side-list">' . $li . '</ul>'
