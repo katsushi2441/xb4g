@@ -146,7 +146,9 @@ function g_tl_li(array $e, string $extra = '', bool $quote = true): string
         $txt = '<a href="' . g_e($e[2]) . '"' . ($ext ? ' rel="nofollow noopener" target="_blank"' : '') . '>' . $txt . '</a>';
     }
     $mark = ['bill-submit' => '法案', 'bill-pass' => '成立', 'decision' => '政府', 'q' => '質疑'][$e[3]] ?? '';
-    return '<li><b>' . g_e(g_date($e[0])) . '</b>　<span class="pill' . ($e[3] === 'q' ? ' gray' : '') . '">' . $mark . '</span> ' . $txt . $extra . '</li>';
+    // 政府の決定と内閣提出の法案には、そのときの政権を添える（首相の交代で方針が変わることがある）
+    $cab = ($e[3] === 'decision' || ($e[3] === 'bill-submit' && str_starts_with((string)$e[1], '内閣'))) ? g_cabinet((string)$e[0]) : '';
+    return '<li><b>' . g_e(g_date($e[0])) . '</b>' . ($cab !== '' ? '<span class="note">（' . g_e($cab) . '）</span>' : '') . '　<span class="pill' . ($e[3] === 'q' ? ' gray' : '') . '">' . $mark . '</span> ' . $txt . $extra . '</li>';
 }
 
 const G_TL_NOTE = '日付は衆議院・参議院の議案情報と、政府の公表資料のものです。法案は、このテーマの質疑の中で、会議録に法案名が出てきたものです。'

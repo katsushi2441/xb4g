@@ -272,7 +272,7 @@ function g_page_qa(string $key, string $sid): void
        . '<a href="' . g_url('tracker') . '">国会トラッカー</a> › '
        . '<a href="' . g_url('tracker/' . $key) . '">' . g_e($t['name']) . '</a> › 質疑1件</nav>'
        . '<p class="kick">Diet Tracker</p><h1>' . g_e($q ? $q['speaker'] . '議員の質問と、政府の答弁' : $a['speaker'] . 'の答弁') . '</h1>'
-       . '<p class="lead">' . g_e(g_date((string)$main['date']) . '　' . $main['house'] . '　' . $main['meeting'] . ' ' . $main['issue'])
+       . '<p class="lead">' . g_e(g_date((string)$main['date']) . (g_cabinet((string)$main['date']) !== '' ? '（' . g_cabinet((string)$main['date']) . '）' : '') . '　' . $main['house'] . '　' . $main['meeting'] . ' ' . $main['issue'])
        . '。「' . g_e($t['name']) . '」の国会トラッカーから、この1件を取り出しました。</p></section>';
 
     echo '<div class="panel" style="padding:10px"><img src="' . g_e(g_url($canon . '.png')) . '" alt="質問と答弁のカード" '

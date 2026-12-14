@@ -147,7 +147,7 @@ function g_page_tracker(string $key, int $page): void
         echo '<section class="card" style="margin:16px 0;padding:14px 16px"><h2 style="margin:0 0 8px;font-size:18px">省庁の新しい発表</h2><ul style="margin:0;padding-left:18px">';
         foreach ($__sl['links'][$t['key']] as $__x) {
             echo '<li style="margin:4px 0"><a href="' . g_e($__x['page']) . '#ref=tracker-' . g_e($t['key']) . '-shocho">' . g_e($__x['title']) . '</a>'
-               . ' <span class="note">' . g_e($__x['ministry']) . '・' . g_e(g_date((string)$__x['date'])) . '</span></li>';
+               . ' <span class="note">' . g_e($__x['ministry']) . '・' . g_e(g_date((string)$__x['date'])) . (g_cabinet((string)$__x['date']) !== '' ? '（' . g_e(g_cabinet((string)$__x['date'])) . '）' : '') . '</span></li>';
         }
         echo '</ul><p class="note" style="margin:8px 0 0">各府省の新着情報を毎日取り込み、この話題に関係する発表を並べています（<a href="https://exbridge.jp/shocho/#ref=tracker-' . g_e($t['key']) . '-shocho">Kurage 省庁トラッカー</a>）。</p></section>';
     }

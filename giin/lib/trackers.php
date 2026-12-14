@@ -181,6 +181,7 @@ function g_tracker_speech(array $s, array $words): void
                                : '<b>' . g_e($s['speaker']) . '</b>');
     echo '<div class="sp"><div class="m">'
        . '<b>' . g_e(g_date($s['date'])) . '</b>'
+       . (($cab = g_cabinet((string)$s['date'])) !== '' ? '<span class="note">' . g_e($cab) . '</span>' : '')
        . '<span class="pill gray">' . g_e($s['house']) . ' ' . g_e($s['meeting']) . '</span>'
        . ($s['issue'] ? '<span class="note">' . g_e($s['issue']) . '</span>' : '')
        . $who
