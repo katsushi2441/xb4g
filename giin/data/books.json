@@ -1,41 +1,55 @@
 [
-  {
-    "slug": "rikuji-kunren",
-    "title": "陸自「私的訓練」死亡事件と特別防衛監察",
-    "subtitle": "何が起き、なぜ報告は遅れ、国会は何を問うてきたか",
-    "url": "https://www.exdirect.net/mind/rikuji-kunren",
-    "cover": "https://www.exdirect.net/mind/pub/rikuji-kunren/cover.jpg",
-    "lead": "陸上自衛隊の隊員が「私的訓練」と報じられた集まりの後に亡くなった事件について、2026年12月17日時点の報道と大臣の会見を時系列に並べ、国会が特別防衛監察・自衛隊のハラスメント・文民統制について何を問い、政府が何と答えてきたかを会議録の原文で読む電子書籍です。判定はせず、名前は書きません。",
-    "trackers": [
-      "jieitai-harassment",
-      "bunmin-tosei"
-    ]
-  },
-  {
-    "slug": "naimitsu-shussan",
-    "title": "AIと知る内密出産",
-    "subtitle": "伊藤たかえ議員の国会質疑と法案を、会議録から読む",
-    "url": "https://www.exdirect.net/mind/naimitsu-shussan",
-    "cover": "https://www.exdirect.net/mind/pub/naimitsu-shussan/cover.jpg",
-    "lead": "内密出産をめぐる国会の質疑と政府の答弁、2026年5月に参議院へ出された法律案を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
-    "trackers": [
-      "naimitsu-shussan"
-    ]
-  },
-  {
-    "slug": "nenshu-no-kabe",
-    "title": "AIと知る「年収の壁」",
-    "subtitle": "玉木雄一郎議員の国会質疑と基礎控除の議論を、会議録から読む",
-    "url": "https://www.exdirect.net/mind/nenshu-no-kabe",
-    "cover": "https://www.exdirect.net/mind/pub/nenshu-no-kabe/cover.jpg",
-    "lead": "年収の壁（百三万円の壁）と基礎控除をめぐる国会の質疑と政府の答弁、2025年・2026年の所得税法の改正と議員が出した法律案を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
-    "trackers": [
-      "kisokojo-bukka-rendo",
-      "kisokojo-shotoku-seigen",
-      "kosodate-shotoku-seigen"
-    ],
-    "giin": [
-      "tamaki-yuichiro"
-    ]
-  }
+ {
+  "slug": "rikuji-kunren",
+  "title": "陸自「私的訓練」死亡事件と特別防衛監察",
+  "subtitle": "何が起き、なぜ報告は遅れ、国会は何を問うてきたか",
+  "url": "https://www.exdirect.net/mind/rikuji-kunren",
+  "cover": "https://www.exdirect.net/mind/pub/rikuji-kunren/cover.jpg",
+  "lead": "陸上自衛隊の隊員が「私的訓練」と報じられた集まりの後に亡くなった事件について、2026年12月17日時点の報道と大臣の会見を時系列に並べ、国会が特別防衛監察・自衛隊のハラスメント・文民統制について何を問い、政府が何と答えてきたかを会議録の原文で読む電子書籍です。判定はせず、名前は書きません。",
+  "trackers": [
+   "jieitai-harassment",
+   "bunmin-tosei"
+  ]
+ },
+ {
+  "slug": "naimitsu-shussan",
+  "title": "AIと知る内密出産",
+  "subtitle": "伊藤たかえ議員の国会質疑と法案を、会議録から読む",
+  "url": "https://www.exdirect.net/mind/naimitsu-shussan",
+  "cover": "https://www.exdirect.net/mind/pub/naimitsu-shussan/cover.jpg",
+  "lead": "内密出産をめぐる国会の質疑と政府の答弁、2026年5月に参議院へ出された法律案を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
+  "trackers": [
+   "naimitsu-shussan"
+  ]
+ },
+ {
+  "slug": "nenshu-no-kabe",
+  "title": "AIと知る「年収の壁」",
+  "subtitle": "玉木雄一郎議員の国会質疑と基礎控除の議論を、会議録から読む",
+  "url": "https://www.exdirect.net/mind/nenshu-no-kabe",
+  "cover": "https://www.exdirect.net/mind/pub/nenshu-no-kabe/cover.jpg",
+  "lead": "年収の壁（百三万円の壁）と基礎控除をめぐる国会の質疑と政府の答弁、2025年・2026年の所得税法の改正と議員が出した法律案を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
+  "trackers": [
+   "kisokojo-bukka-rendo",
+   "kisokojo-shotoku-seigen",
+   "kosodate-shotoku-seigen"
+  ],
+  "giin": [
+   "tamaki-yuichiro"
+  ]
+ },
+ {
+  "slug": "jigyo-shiwake",
+  "title": "AIと知る「事業仕分け」",
+  "subtitle": "蓮舫議員の国会質疑と、行政事業レビューの議論を会議録から読む",
+  "url": "https://www.exdirect.net/mind/jigyo-shiwake",
+  "cover": "https://www.exdirect.net/mind/pub/jigyo-shiwake/cover.jpg",
+  "lead": "2009年に始まった事業仕分けと、いまの行政事業レビュー・日本版DOGE をめぐる国会の質疑と政府の答弁を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
+  "trackers": [
+   "gyosei-jigyo-review"
+  ],
+  "giin": [
+   "renho"
+  ]
+ }
 ]
