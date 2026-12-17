@@ -163,6 +163,9 @@ def scrape_session(n: int) -> list[dict]:
                 v = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c.group(2)).replace("&nbsp;", " ")).strip()
                 cells[k] = v
             tables.setdefault(m.group(1), {}).update(cells)   # 同じ summary の表が2つある（件名の表と提出日の表）
+            if "備考" in m.group(1) and not cells:   # 備考の表は見出しの行と値の行が分かれている（th と td が別の tr）
+                v = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<th[^>]*>.*?</th>", "", m.group(2), flags=re.S)).replace("&nbsp;", " ")).strip()
+                tables.setdefault(m.group(1), {})["備考"] = v
         def tbl(word):
             return next((v for k, v in tables.items() if word in k), {})
         head = tbl("議案審議情報")
@@ -194,7 +197,9 @@ def scrape_session(n: int) -> list[dict]:
             "衆議院本会議経過情報 - 議決日": wareki(val(hp, "議決日")), "衆議院本会議経過情報 - 議決": val(hp, "議決"),
             "衆議院本会議経過情報 - 採決態様": val(hp, "採決態様"),
             "その他の情報 - 公布年月日": wareki(val(other, "公布年月日")), "その他の情報 - 法律番号": re.sub(r"\D", "", val(other, "法律番号")),
-            "成立法律": "", "備考": "",
+            "成立法律": "", "備考": val(tbl("備考"), "備考"),
+            # 備考（撤回など）は「備考情報」の表にある。読まずに空にしていて、今国会で撤回された法案が
+            # 「委員会で審査中」のまま残っていた（2026-12-17: 221-shu-30 は10月20日に撤回）
         })
     return out
 
