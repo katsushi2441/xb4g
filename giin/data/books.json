@@ -21,5 +21,21 @@
     "trackers": [
       "naimitsu-shussan"
     ]
+  },
+  {
+    "slug": "nenshu-no-kabe",
+    "title": "AIと知る「年収の壁」",
+    "subtitle": "玉木雄一郎議員の国会質疑と基礎控除の議論を、会議録から読む",
+    "url": "https://www.exdirect.net/mind/nenshu-no-kabe",
+    "cover": "https://www.exdirect.net/mind/pub/nenshu-no-kabe/cover.jpg",
+    "lead": "年収の壁（百三万円の壁）と基礎控除をめぐる国会の質疑と政府の答弁、2025年・2026年の所得税法の改正と議員が出した法律案を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
+    "trackers": [
+      "kisokojo-bukka-rendo",
+      "kisokojo-shotoku-seigen",
+      "kosodate-shotoku-seigen"
+    ],
+    "giin": [
+      "tamaki-yuichiro"
+    ]
   }
 ]
