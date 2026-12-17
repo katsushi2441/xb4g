@@ -6,7 +6,9 @@
  * （内密出産の質疑を伊藤たかえ議員が喜んでくれた・2026-10-14）。ことがら全体のカードより、
  * 「その議員が何を聞き、政府が何と答えたか」を1枚にしたほうが、本人にも読む人にも届く。
  *
- * 答弁は「質問の直後の政府側の発言」。トラッカーの語を含まない答弁は表に入っていないので、
+ * 答弁は「質問の直後の政府側の発言」。参考人が呼ばれた会議では、直後の参考人の発言を組にする。
+ * そのときは「答弁」と呼ばず「参考人の意見」と出す（参考人は政府の側ではない。慈恵病院の院長の意見が
+ * 「政府の答弁」と出ていた・2026-12-17）。トラッカーの語を含まない答弁は表に入っていないので、
  * そのときだけ会議録APIで直後の発言を最大3件読んで、手元に置く（1回読んだら二度と読まない）。
  * 委員長の指名（「○○局長。」）は飛ばす。先に議員の発言が来たら、答弁なしとして扱う。
  *
@@ -171,6 +173,19 @@ function g_qa_who_q(array $q): string
     return $q['speaker'] . ' 議員' . ($p !== 'その他' ? '（' . $p . '）' : '');
 }
 
+/** 組にした相手が参考人か（参考人・公述人・証人。政府参考人は答弁） */
+function g_qa_is_ref(?array $a): bool { return $a !== null && ($a['kind'] ?? '') === 'ref'; }
+
+/** 相手の欄の名前: 答弁 か 参考人の意見 */
+function g_qa_a_label(?array $a): string { return g_qa_is_ref($a) ? '参考人の意見' : '答弁'; }
+
+/** ページの見出し・共有の1行・title の頭 */
+function g_qa_heading(?array $q, ?array $a, string $sep = '、'): string
+{
+    if ($q) { return $q['speaker'] . '議員の質問と' . $sep . (g_qa_is_ref($a) ? '参考人の意見' : '政府の答弁'); }
+    return $a['speaker'] . (g_qa_is_ref($a) ? 'の意見（参考人）' : 'の答弁');
+}
+
 function g_qa_who_a(array $a): string
 {
     $pos = trim((string)($a['position'] ?? ''));
@@ -186,9 +201,11 @@ function g_qa_who_a(array $a): string
 function g_qa_png(string $key, string $sid): void
 {
     $t = g_tracker($key);
-    $f = g_qa_cache_dir() . '/card2_' . preg_replace('/[^0-9a-z-]/', '', $key) . '_' . preg_replace('/[^0-9A-Za-z_]/', '', $sid) . '.png';
+    // 相手が参考人の組は card3r_（2026-12-17 まで「答弁」と描いていた card2_ の画像を使わない）
+    $pair = $t ? g_qa_pair($key, $sid) : null;
+    $pre = $pair && g_qa_is_ref($pair['a']) ? 'card3r_' : 'card2_';
+    $f = g_qa_cache_dir() . '/' . $pre . preg_replace('/[^0-9a-z-]/', '', $key) . '_' . preg_replace('/[^0-9A-Za-z_]/', '', $sid) . '.png';
     if (!is_file($f)) {
-        $pair = $t ? g_qa_pair($key, $sid) : null;
         if (!$pair || !function_exists('imagettftext')) {
             header('Location: ' . g_abs($t ? 'img/og/tracker-' . $key . '.png' : 'ogp.png'), true, 302);
             return;
@@ -225,23 +242,26 @@ function g_qa_draw(array $t, ?array $q, ?array $a): string
         $h = 62 + $lh * count($wrapped) + 14;
         imagefilledrectangle($im, $X, $y, $X + $IW, $y + $h, $boxBg);
         imagefilledrectangle($im, $X, $y, $X + 8, $y + $h, $labelBg);
-        imagefilledrectangle($im, $X + 28, $y + 16, $X + 28 + 74, $y + 50, $labelBg);
+        // 札の幅は字数に合わせる（「質問」「答弁」は74px。「参考人の意見」は広げ、名前をその右へ）
+        $lw = max(74, (int)ceil(g_card_textw($label, $FB, 19)) + 36);
+        imagefilledrectangle($im, $X + 28, $y + 16, $X + 28 + $lw, $y + 50, $labelBg);
         imagettftext($im, 19, 0, $X + 46, $y + 41, $white, $FB, $label);
-        $whoSize = g_card_fit($who, $FM, 24, $IW - 150, 16);
+        $wx = $X + 44 + $lw; $wmax = $IW - 76 - $lw;
+        $whoSize = g_card_fit($who, $FM, 24, $wmax, 16);
         // 16ptでも入らなければ、頭（肩書き）を「…」で詰めて名前を残す
-        while (g_card_textw($who, $FM, $whoSize) > $IW - 150 && mb_strlen($who) > 8) { $who = '…' . mb_substr($who, 2); }
-        imagettftext($im, $whoSize, 0, $X + 118, $y + 43, $ink, $FM, $who);
+        while (g_card_textw($who, $FM, $whoSize) > $wmax && mb_strlen($who) > 8) { $who = '…' . mb_substr($who, 2); }
+        imagettftext($im, $whoSize, 0, $wx, $y + 43, $ink, $FM, $who);
         $ly = $y + 62 + (int)round($qsize);
         foreach ($wrapped as $ln) { g_card_line($im, $ln, $FR, $qsize, $X + 28, $ly, $ink, $hi, $words); $ly += $lh; }
         $y += $h + 16;
     };
     if ($q && $a) {
         $block('質問', $teal, $mint2, g_qa_who_q($q), g_qa_quote_q((string)$q['body'], $words, 160), 4, 24);
-        $block('答弁', $navy, $navyBg, g_qa_who_a($a), g_qa_quote_a((string)$a['body'], $words, 120), 3, 24);
+        $block(g_qa_a_label($a), $navy, $navyBg, g_qa_who_a($a), g_qa_quote_a((string)$a['body'], $words, 120), 3, 24);
     } elseif ($q) {
         $block('質問', $teal, $mint2, g_qa_who_q($q), g_qa_quote_q((string)$q['body'], $words, 200), 6, 27);
     } else {
-        $block('答弁', $navy, $navyBg, g_qa_who_a($a), g_qa_quote_a((string)$a['body'], $words, 200), 6, 27);
+        $block(g_qa_a_label($a), $navy, $navyBg, g_qa_who_a($a), g_qa_quote_a((string)$a['body'], $words, 200), 6, 27);
     }
 
     g_card_footer($im, $C, 'tracker/' . $t['key'], '国会会議録から抜粋（要約していません）');
@@ -263,25 +283,24 @@ function g_page_qa(string $key, string $sid): void
     $canon = 'tracker/' . $key . '/' . $main['speech_id'];
     $words = g_term_parts((array)$t['words']);
     $w = $t['seo_word'] ?? $t['name'];
-    $title = $q ? $q['speaker'] . '議員の質問と政府の答弁｜' . $w . '（' . g_date((string)$q['date']) . '）'
-                : $a['speaker'] . 'の答弁｜' . $w . '（' . g_date((string)$a['date']) . '）';
+    $title = g_qa_heading($q, $a, '') . '｜' . $w . '（' . g_date((string)$main['date']) . '）';
     $desc = $q ? g_qa_quote_q((string)$q['body'], $words, 110) : g_qa_quote_a((string)$a['body'], $words, 110);
     g_head($title, $desc, '/' . $canon, ['noindex' => true, 'nosuffix' => true,
         'image' => g_abs($canon . '.png')]);
     echo '<section class="hero p"><nav class="crumb"><a href="' . g_url('') . '">ホーム</a> › '
        . '<a href="' . g_url('tracker') . '">国会トラッカー</a> › '
        . '<a href="' . g_url('tracker/' . $key) . '">' . g_e($t['name']) . '</a> › 質疑1件</nav>'
-       . '<p class="kick">Diet Tracker</p><h1>' . g_e($q ? $q['speaker'] . '議員の質問と、政府の答弁' : $a['speaker'] . 'の答弁') . '</h1>'
+       . '<p class="kick">Diet Tracker</p><h1>' . g_e(g_qa_heading($q, $a)) . '</h1>'
        . '<p class="lead">' . g_e(g_date((string)$main['date']) . (g_cabinet((string)$main['date']) !== '' ? '（' . g_cabinet((string)$main['date']) . '）' : '') . '　' . $main['house'] . '　' . $main['meeting'] . ' ' . $main['issue'])
        . '。「' . g_e($t['name']) . '」の国会トラッカーから、この1件を取り出しました。</p></section>';
 
-    echo '<div class="panel" style="padding:10px"><img src="' . g_e(g_url($canon . '.png')) . '" alt="質問と答弁のカード" '
+    echo '<div class="panel" style="padding:10px"><img src="' . g_e(g_url($canon . '.png')) . '" alt="' . (g_qa_is_ref($a) ? '質問と参考人の意見のカード' : '質問と答弁のカード') . '" '
        . 'width="1200" height="630" style="width:100%;height:auto;display:block;border-radius:8px"></div>';
-    $label = ($q ? $q['speaker'] . '議員の質問と政府の答弁' : $a['speaker'] . 'の答弁')
+    $label = g_qa_heading($q, $a, '')
            . '（' . $t['name'] . '・' . g_date((string)$main['date']) . '）';
     g_share_buttons($label, $canon, 'qa', $q ? g_share_x((string)($q['plain'] ?? $q['speaker'])) : '');
 
-    foreach ([['質問', $q, 'q'], ['答弁', $a, 'a']] as [$label, $s, $k]) {
+    foreach ([['質問', $q, 'q'], [g_qa_a_label($a), $a, 'a']] as [$label, $s, $k]) {
         echo '<h2>' . $label . '</h2>';
         if (!$s) {
             echo '<div class="panel"><p style="margin:0">' . ($k === 'a'
@@ -304,8 +323,12 @@ function g_page_qa(string $key, string $sid): void
            . '<p class="t">' . g_mark(g_e($txt), $kw) . '</p>'
            . '<div class="lk"><a href="' . g_e($s['speech_url']) . '" rel="nofollow noopener" target="_blank">この発言を会議録で読む</a></div></div>';
     }
-    echo '<p class="note">抜粋は会議録の文をそのまま切り出したもので、要約していません。答弁は「質問の直後の政府側の発言」を機械的に取り出したもので、'
-       . '一つの質問に複数の論点があるときは、別の論点への答弁であることがあります。全文は会議録でご確認ください。</p>';
+    echo '<p class="note">抜粋は会議録の文をそのまま切り出したもので、要約していません。'
+       . (g_qa_is_ref($a)
+          ? '参考人の意見は「質問の直後の参考人の発言」を機械的に取り出したものです。参考人は委員会に呼ばれて意見を述べた人で、政府の答弁ではありません。'
+            . '一つの質問に複数の論点があるときは、別の論点への答えであることがあります。'
+          : '答弁は「質問の直後の政府側の発言」を機械的に取り出したもので、一つの質問に複数の論点があるときは、別の論点への答弁であることがあります。')
+       . '全文は会議録でご確認ください。</p>';
 
     if ($q) {
         $more = g_all("SELECT speech_id, date, meeting, body FROM tracker_speech WHERE tracker=? AND speaker=? AND kind='q' AND speech_id<>?
