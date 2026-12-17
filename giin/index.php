@@ -31,6 +31,7 @@ if (G_HAS_TRACKER) { require __DIR__ . '/lib/tracker_pages.php'; }
 if (G_HAS_QA) { require __DIR__ . '/lib/qa.php'; require __DIR__ . '/lib/tracker_cards.php'; }
 require __DIR__ . '/lib/bills.php';
 require __DIR__ . '/lib/ui.php';
+if (is_file(__DIR__ . '/lib/books.php')) { require __DIR__ . '/lib/books.php'; }   // テーマを読み解く電子書籍の紹介枠（data/books.json・2026-12-17）
 // 政策の流れトラッカー（会議→予算→採択→評価。2026-11-05。データは kseisakuflow が data/flow/ に書く）
 if (is_file(__DIR__ . '/lib/flow_pages.php')) { require __DIR__ . '/lib/flow_pages.php'; }
 if (is_file(__DIR__ . '/lib/timeline.php')) { require __DIR__ . '/lib/timeline.php'; }   // 質疑と法案・政府の決定の前後（2026-11-15）
@@ -415,6 +416,8 @@ function g_page_giin(int $id, int $page): void
        . '</div>' . (function_exists('g_sess_links') ? g_sess_links((int)$g['id'], (string)$g['slug']) : '') . '</section>';
     // AI-SNS顧問への入口（2026-10-23）。愛知の議員の型のページには「Xで共有」が無く、その下の案内も出ていなかった
     if (function_exists('g_sns_line')) { echo g_sns_line('giin-aichi'); }
+    // このテーマで質疑した議員のページに、そのテーマを読み解く電子書籍を出す（2026-12-17 ユーザー指示）
+    if (function_exists('g_books_for_giin')) { foreach (g_books_for_giin((int)$g['id']) as $__b) { echo g_book_box($__b, 'xb4g-giin-' . $g['slug'] . '-book'); } }
 
     $L = g_links($g['slug']);
     if ($L) {

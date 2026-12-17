@@ -1,0 +1,11 @@
+[
+  {
+    "slug": "naimitsu-shussan",
+    "title": "AIと知る内密出産",
+    "subtitle": "伊藤たかえ議員の国会質疑と法案を、会議録から読む",
+    "url": "https://www.exdirect.net/mind/naimitsu-shussan",
+    "cover": "https://www.exdirect.net/mind/pub/naimitsu-shussan/cover.jpg",
+    "lead": "内密出産をめぐる国会の質疑と政府の答弁、2026年5月に参議院へ出された法律案を、会議録の原文から読み解く電子書籍です。本の URL を Claude Code などの AI に読ませると、AI が会議録を引いて、原文と日付と発言者を添えて並べます。",
+    "trackers": ["naimitsu-shussan"]
+  }
+]

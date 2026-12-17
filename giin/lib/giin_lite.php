@@ -212,6 +212,8 @@ function g_page_giin_lite(int $id, int $page): void
        . ($isgov ? 'この期間の多くを大臣・副大臣・政務官（総理大臣を含む）として務めているため、国会での発言の大半は政府の側の答弁で、議員としての質問・討論は少なくなります。' : '')
        . '</p></section>';
     if (function_exists('g_sess_links')) { echo g_sess_links((int)$g['id'], (string)$g['slug']); }   // 国会ごとの記録（2026-10-19）
+    // このテーマで質疑した議員のページに、そのテーマを読み解く電子書籍を出す（2026-12-17 ユーザー指示）
+    if (function_exists('g_books_for_giin')) { foreach (g_books_for_giin((int)$g['id']) as $__b) { echo g_book_box($__b, 'xb4g-giin-' . $g['slug'] . '-book'); } }
 
     $links = [];
     if (!empty($g['profile'])) { $links[] = '<a href="' . g_e($g['profile']) . '" rel="nofollow noopener" target="_blank">議院の公式プロフィール</a>'; }

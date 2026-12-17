@@ -131,6 +131,8 @@ function g_page_tracker(string $key, int $page): void
     $ans_more = implode('', array_values(array_filter($pts, fn($x) => str_starts_with($x, '党（会派）ごと') || str_starts_with($x, '直近の政府答弁'))));
     echo '<p class="answer" style="font-size:15.5px;line-height:1.9;margin:14px 0 6px"><strong>' . g_e($faq[0][0]) . '</strong> ' . g_e($faq[0][1] . $ans_more) . '（出典：国立国会図書館 国会会議録検索システム、' . g_e(G_SITE) . '集計）</p>';
     // 当社が数えた要点（会議録の写しではない、このページだけの中身。2026-10-09）
+    // このテーマを読み解く電子書籍（data/books.json・2026-12-17 ユーザー指示）
+    if (function_exists('g_books_for_tracker')) { foreach (g_books_for_tracker($key) as $__b) { echo g_book_box($__b, 'xb4g-tracker-' . $key . '-book'); } }
     if ($pts) {
         echo '<div class="panel"><h2 style="margin-top:0" data-en="Key facts">数字で見る要点</h2><ul>';
         foreach ($pts as $p) { echo '<li>' . g_e($p) . '</li>'; }
