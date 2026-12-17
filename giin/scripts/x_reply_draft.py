@@ -32,6 +32,7 @@ N_KOKKAI = 6
 # 愛知の経営者の投稿に先に割り当てる枠（2026-10-19 ユーザー指示）。経営者は政策の話をあまりしないので、分野が
 # 「どれでもない」でも経営の実務の語があれば候補にする。同じ投稿は一度メールに出したら次の回から出さない（6時間遡って読むため）
 N_OWNER = 3
+N_OWNER_OTHER = 2   # 名簿に label がある人（愛知以外の経営者）の別枠（2026-12-15 ユーザー指示）
 OWNER_RX = r"最低賃金|賃上げ|給料|人手不足|採用|求人|離職|人材|価格転嫁|値上げ|仕入|原価|円安|物価|金利|借入|融資|資金繰り|倒産|補助金|助成金|税|インボイス|社会保険|年収の壁|事業承継|DX|AI|システム|IT|デジタル|業務|効率|生産性|景気|売上|中小企業"
 OWNER_SHOWN = os.path.join(X.OUT, "owner_shown.json")
 # 東海の大学の研究者に先に割り当てる枠（2026-10-21 ユーザー指示「論文トラッカーの返信候補も追加」）。
@@ -96,6 +97,7 @@ def link_catalog():
     except OSError:
         pass
     cat += academic_catalog()
+    cat += mind_book_catalog()
     for t in X.trackers():
         cat.append({"種類": "国会トラッカー（国会の質疑と政府答弁を会議録から集めたページ）", "題名": t["name"],
                     "説明": (t.get("lead") or "")[:200] + " 語: " + "・".join(t.get("words") or []),
@@ -153,6 +155,25 @@ def academic_theme_links(text, tracker_key=None):
     cat, _ = link_catalog()
     urls = {f"https://exbridge.jp/academic/theme/{th['slug']}.html" for th in want}
     return [{"種類": c["種類"], "題名": c["題名"], "説明": c["説明"], "url": c["url"]} for c in cat if c["url"] in urls]
+
+
+BOOK_TYPE = "電子書籍（X-Direct Kurage Mind の本）"
+
+
+def mind_book_catalog():
+    """Mind の本（/mind/llms.txt の一覧）もリンク候補に入れる（2026-12-17 ユーザー指示「書籍じゃない方のX返信案でも、書籍関連のURL使えるときは使ってほしい」）。
+    本の一覧はサイトから毎回読む（新しい本も自動で入る）。読めなければ入れない"""
+    try:
+        t = subprocess.run(["curl", "-s", "-m", "20", "https://www.exdirect.net/mind/llms.txt"], capture_output=True, text=True).stdout
+    except Exception:
+        return []
+    out = []
+    for ln in t.splitlines():
+        m = re.match(r"- \[(.+?)\]\(https://www\.exdirect\.net/mind/([a-z0-9-]+)\)(.*)$", ln)
+        if m and m.group(2) != "help":
+            rest = re.sub(r"（税込[^）]*）", "", m.group(3)).strip("：: ")
+            out.append({"種類": BOOK_TYPE, "題名": "『" + m.group(1) + "』", "説明": rest[:200], "url": f"https://www.exdirect.net/mind/{m.group(2)}"})
+    return out
 
 
 def related_links(text, k=8):
@@ -353,7 +374,9 @@ def codex_batch(items, workdir):
                       "投稿": it["post"]["text"][:700],
                       "紹介するもの": it["what"], "使ってよい事実": it["facts"]})
         if X.is_owner(it["post"]):
-            cases[-1]["投稿した人の種類"] = "愛知の経営者"
+            # 名簿に label がある人は愛知の経営者ではない（2026-12-15 ユーザー指示で、愛知以外の経営者も名簿に足せるようにした）
+            _lb = X.owners()[it["post"]["screen_name"]].get("label")
+            cases[-1]["投稿した人の種類"] = "愛知の経営者" if not _lb else _lb + "（愛知の人ではない。「同じ地域」とは書かない。相手の事業の中身を受け止め、事実を1つ添える。売り込みは書かない）"
         if X.is_academic(it["post"]):
             cases[-1]["投稿した人の種類"] = "東海の大学の研究者（" + X.academics()[it["post"]["screen_name"]]["affiliation"] + "）。研究の中身を受け止め、論文トラッカーのリンク候補があれば優先する"
         if it.get("url", "").startswith("https://xb4g.com/giin/tracker/"):
@@ -378,8 +401,8 @@ def codex_batch(items, workdir):
 - 主語は「当社」（弊社は使わない）。「網羅」「お役に立てます」のような売り込みの言葉は使わない
 - 返信しないほうがよい投稿（街頭演説やあいさつだけの投稿、他人への攻撃・罵倒、個人的な被害の吐露など、国会の事実を添えると失礼になるもの）は、drafts を空にする
 - **リンクは当社のシステムのデモ・紹介ページ（LP）を優先する。** 「リンク候補」に投稿の中身に合う「当社のシステムのデモ・紹介ページ」があれば、それを link に入れる（国会トラッカーや記事より先）。
-- link2 には、2つ目のURLとして付けると役に立つものを1つだけ入れる：link がデモ・紹介ページなら、投稿に合う国会トラッカー（リンク候補にあれば）。link が国会トラッカーや記事なら、投稿に合うデモ・紹介ページ。合うものが無ければ 0。link と同じ番号は入れない
-- 候補に「付けるトラッカー」がある場合（トラッカーのカードは必ず付く。議員×テーマのカードか、質問と答弁が1枚になった質疑カード）、リンク候補（デモ・紹介ページ、または質問主意書）から投稿に合うものを1つ link に入れる。投稿者本人の質問主意書があれば、それを優先してよい。合うものが無ければ link は 0 でよい（その場合もトラッカーだけで返信を書く）。この場合 link2 は 0
+- link2 には、2つ目のURLとして付けると役に立つものを1つだけ入れる：**リンク候補に、投稿の中身にそのまま合う「{BOOK_TYPE}」があれば、それを link2 に最優先で入れる**（こじつけになる本は入れない）。本が無いときは、link がデモ・紹介ページなら投稿に合う国会トラッカー（リンク候補にあれば）、link が国会トラッカーや記事なら投稿に合うデモ・紹介ページ。合うものが無ければ 0。link と同じ番号は入れない。本を link2 に入れたら、最後の一文で本に自然に触れてよい（「〜を本にまとめています」など。売り込みの言葉は使わない）
+- 候補に「付けるトラッカー」がある場合（トラッカーのカードは必ず付く。議員×テーマのカードか、質問と答弁が1枚になった質疑カード）、リンク候補（デモ・紹介ページ、電子書籍、または質問主意書）から投稿に合うものを1つ link に入れる。投稿の中身にそのまま合う電子書籍があれば、それを優先する（こじつけは不可）。投稿者本人の質問主意書があれば、それを優先してよい。合うものが無ければ link は 0 でよい（その場合もトラッカーだけで返信を書く）。この場合 link2 は 0
 - 「付けるトラッカー」が無く「リンク候補」がある候補は、投稿の中身にいちばん近いもの（デモ・紹介ページを優先）を1つ選んで link にその番号を入れる。投稿と話がずれるものしか無ければ link は 0 にし、drafts も空にする。選んだページは、題名と説明に書いてあることだけを使って、最後の一文で自然に触れてよい（「〜について記事に書きました」「〜を確かめられるシステムを開発しています」など）。リンク候補が無い候補は link を 0 にする
 - 議員本人の投稿には、議員の問題意識に寄り添い、国会でのやりとりで論点を深める（本人の質問が発言にあればそれに触れる）。「投稿者」に本人の質疑や質問主意書の件数があれば、それに触れてよい
 - 「カードに出る答弁」があれば、その答弁を文の中心にする（付けるカードと文が合う）
@@ -628,6 +651,17 @@ def make_item(p, field, mmdd, r=None):
         links = [{"種類": "経済指標のカード（当社のページ。最新の値と2年の推移のグラフが1枚。日本銀行の統計）", "題名": x["name"],
                   "説明": keizai_fact(x), "url": x["url"]} for x in kz] + links
         facts = dict(facts, 経済指標=[keizai_fact(x) for x in kz])
+    # 名簿に link を持つ人（愛知以外の経営者の別枠）は、その人の話題（rx）に当たる投稿に、決めた1本だけを付ける
+    # （2026-12-15 ユーザー指示「別枠にして、Kurage JPYC Pay のリンクも添えて」）。国会トラッカーが当たった投稿はそのまま
+    ow = X.owners().get(p.get("screen_name") or "") or {}
+    if ow.get("link") and not tr and re.search(ow.get("rx") or OWNER_RX, p["text"]):
+        lk = ow["link"]
+        url = with_ref(lk["url"], ref)
+        label = f"システム: {lk['name']}"
+        what = f"{lk['name']}: {lk['what']}"
+        facts = {"説明": lk["what"]}
+        fb = lk["what"].split("。")[0] + "を開発しています。"
+        links = []
     if not url and not links:
         return None
     for a in facts.get("発言", []) if isinstance(facts, dict) else []:
@@ -729,7 +763,7 @@ def build(posts_path):
         aca = X.is_academic(p)
         if (own and p["id"] in shown) or (aca and p["id"] in ashown):
             continue
-        if r["field"] == "none" and not (own and re.search(OWNER_RX, p["text"])) and not (aca and re.search(ACADEMIC_RX, p["text"])):
+        if r["field"] == "none" and not (own and re.search(OWNER_RX + ("|" + X.owners()[p["screen_name"]]["rx"] if X.owners()[p["screen_name"]].get("rx") else ""), p["text"])) and not (aca and re.search(ACADEMIC_RX, p["text"])):
             continue
         if re.search(SKIP, p["text"]):   # 皇室・弔事・事故の死傷には売り込みをしない
             continue
@@ -741,7 +775,10 @@ def build(posts_path):
     items = [it for it in items if age_min(it["post"]) <= max_age(it["post"])]   # 文案を作る前に、もう古いものは外す
     by_views = sorted(items, key=lambda it: -it["post"]["views"])
     kokkai = [it for it in by_views if X.is_kokkai(it["post"])][:N_KOKKAI]
-    owner = [it for it in by_views if X.is_owner(it["post"])][:N_OWNER]
+    # 名簿に label がある人（愛知以外の経営者）は別枠。愛知の経営者の3件を押し出さない
+    other = lambda it: bool((X.owners().get(it["post"].get("screen_name") or "") or {}).get("label"))
+    owner = [it for it in by_views if X.is_owner(it["post"]) and not other(it)][:N_OWNER]
+    owner += [it for it in by_views if X.is_owner(it["post"]) and other(it)][:N_OWNER_OTHER]
     acad = [it for it in by_views if X.is_academic(it["post"])][:N_ACADEMIC]
     ids = {it["id"] for it in kokkai + owner + acad}
     items = kokkai + owner + acad + [it for it in by_views if it["id"] not in ids][:MAX_ITEMS - len(kokkai) - len(owner) - len(acad)]
@@ -793,7 +830,7 @@ def card_html(c, pre="t"):
 <a class="go" data-i="{pre}{n}" href="{html.escape(intent)}" target="_blank" rel="noopener">文入りで返信画面を開く</a></div></div>""")
         n += 1
     return f"""<article>
-<div class="who">{'<span class="pol kokkai">国会議員</span>' if X.is_kokkai(p) else ('<span class="pol">議員</span>' if X.is_politician(p) else ('<span class="pol">愛知の経営者</span>' if X.is_owner(p) else ('<span class="pol">東海の研究者</span>' if X.is_academic(p) else '')))}<b>{html.escape(p['name'] or '')}</b> @{html.escape(p['screen_name'] or '')}・フォロワー{p['followers']:,}・表示{p['views']:,}・♥{p['likes']:,}・{ago}分前</div>
+<div class="who">{'<span class="pol kokkai">国会議員</span>' if X.is_kokkai(p) else ('<span class="pol">議員</span>' if X.is_politician(p) else ('<span class="pol">' + html.escape(X.owners()[p['screen_name']].get('label') or '愛知の経営者') + '</span>' if X.is_owner(p) else ('<span class="pol">東海の研究者</span>' if X.is_academic(p) else '')))}<b>{html.escape(p['name'] or '')}</b> @{html.escape(p['screen_name'] or '')}・フォロワー{p['followers']:,}・表示{p['views']:,}・♥{p['likes']:,}・{ago}分前</div>
 <p class="post">{body}</p>
 <a class="src" href="{html.escape(p['url'])}" target="_blank" rel="noopener">元の投稿を開く</a>
 <div class="tag">{html.escape(c['label'])}</div>
