@@ -18,7 +18,7 @@
 - 要約はしない。本文はそのまま持ち、画面が語のまわりを抜粋する。
 """
 import argparse
-import datetime, json, os, sqlite3, sys, time
+import datetime, json, os, re, sqlite3, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -131,10 +131,12 @@ def main():
             sp = (r.get("speaker") or "").replace("　", "").replace(" ", "")
             # 参考人・公述人・証人は議員ではないので、質疑（q）と分けて持つ（kind=ref）
             kind = kind_of(body)
-            head = body[:30]
+            # 話者の名乗り（「○山田太郎参考人」「○山田太郎君」）。本文の冒頭の30字で探すと、
+            # 議員が「両参考人、ありがとうございます」と呼びかけた質疑まで参考人になる（12/20 に218件）
+            head = re.split(r"[\s　]", body.lstrip("○"), 1)[0]
             # 「政府参考人」は classify の規則で先に gov になる。q と判定された「参考人」だけを ref にする
             if kind == "q" and ((r.get("speakerRole") or "") in ("参考人", "公述人", "証人") or
-                                any(w in head for w in ("参考人", "公述人", "証人"))):
+                                head.endswith(("参考人", "公述人", "証人"))):
                 kind = "ref"
             rows.append((t["key"], sid, names.get(sp, 0), r.get("date"), r.get("session"),
                          r.get("nameOfHouse"), r.get("nameOfMeeting"), r.get("issue"),
