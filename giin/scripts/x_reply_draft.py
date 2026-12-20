@@ -656,8 +656,10 @@ def make_item(p, field, mmdd, r=None):
     # 名簿に link を持つ人（愛知以外の経営者の別枠）は、その人の話題（rx）に当たる投稿に、決めた1本だけを付ける
     # （2026-12-15 ユーザー指示「別枠にして、Kurage JPYC Pay のリンクも添えて」）。国会トラッカーが当たった投稿はそのまま
     ow = X.owners().get(p.get("screen_name") or "") or {}
-    if ow.get("link") and not tr and re.search(ow.get("rx") or OWNER_RX, p["text"]):
-        lk = ow["link"]
+    # topic_links（[{rx, name, url, what, kind, fb}, …]）を持つ人は、上から順に rx が当たった1本を付ける。
+    # どれにも当たらなければ link（2026-12-21 ユーザー指示「問診カルテの返信案も猪股さんに付けて」）
+    lk = next((t for t in ow.get("topic_links") or [] if re.search(t["rx"], p["text"])), None) or ow.get("link")
+    if lk and not tr and re.search(ow.get("rx") or OWNER_RX, p["text"]):
         url = with_ref(lk["url"], ref)
         label = f"{'電子書籍' if lk.get('kind') == '本' else 'システム'}: {lk['name']}"   # kind=本 は当社が書いた本（2026-12-21 猪股さん）
         what = f"{lk['name']}: {lk['what']}"

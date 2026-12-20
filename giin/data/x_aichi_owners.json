@@ -546,6 +546,24 @@
    "what": "HorliX・PHORLIX と、OpenDolphin から OpenOcean・OceanMini へ続くオープンソースの電子カルテを、公開されている資料をもとに紹介した電子書籍。当社（エクスブリッジ）が書き、X-Direct Kurage Mind で下書きの版から出している。監修や了承は受けていない",
    "fb": "PHORLIX と OceanMini を、公開されている資料をもとに電子書籍で紹介しました。"
   },
-  "rx": "DICOM|ダイコム|PHORLIX|HorliX|Horos|OsiriX|OceanMini|OpenOcean|OpenDolphin|ドルフィン|電子カルテ|ORCA|ビューア|ビューワ|CT|MRI|医療画像|画像診断|PACS|放射線"
+  "rx": "問診|AI|ＡＩ|LLM|ollama|Ollama|生成|gemma|Gemma|ChatGPT|Claude|要約|下書き|SOAP|カルテ記載|文書作成|DICOM|ダイコム|PHORLIX|HorliX|Horos|OsiriX|OceanMini|OpenOcean|OpenDolphin|ドルフィン|電子カルテ|ORCA|ビューア|ビューワ|CT|MRI|医療画像|画像診断|PACS|放射線",
+  "topic_links": [
+   {
+    "name": "電子書籍『医師が作るDICOMビューアと電子カルテ』",
+    "kind": "本",
+    "url": "https://www.exdirect.net/mind/dicom-denshi-karte",
+    "what": "HorliX・PHORLIX と、OpenDolphin から OpenOcean・OceanMini へ続くオープンソースの電子カルテを、公開されている資料をもとに紹介した電子書籍。当社（エクスブリッジ）が書き、X-Direct Kurage Mind で下書きの版から出している。監修や了承は受けていない",
+    "fb": "PHORLIX と OceanMini を、公開されている資料をもとに電子書籍で紹介しました。",
+    "rx": "DICOM|ダイコム|PHORLIX|HorliX|Horos|OsiriX|OceanMini|OpenOcean|OpenDolphin|ドルフィン|電子カルテ|ORCA|ビューア|ビューワ|CT|MRI|医療画像|画像診断|PACS|放射線"
+   },
+   {
+    "rx": "問診|AI|ＡＩ|LLM|ollama|Ollama|生成|gemma|Gemma|ChatGPT|Claude|要約|下書き|SOAP|カルテ記載|文書作成",
+    "name": "Kurage AI 問診カルテ",
+    "kind": "システム",
+    "url": "https://kappstore.exbridge.jp/app.php?id=8a3d46a915b809f3",
+    "what": "患者さんがスマホで答えた問診を、院内で動く AI（Ollama の gemma4 など）がカルテの S（患者さんの訴え）の下書きと確認の質問にまとめるシステム。病名や治療の提案は書かせず、A と P は医師が書くよう空けておく。氏名と生年月日は AI に送らない。ORCA は患者番号で読むだけ。当社（エクスブリッジ）が開発して Kurage App Store で販売し、ソースは GitHub に公開している。デモは https://proto.exbridge.jp/kmonshin/",
+    "fb": "院内の AI で問診をカルテの S の下書きにまとめる Kurage AI 問診カルテを作りました。A と P は医師が書く形にしています。"
+   }
+  ]
  }
 }
