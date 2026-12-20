@@ -1336,7 +1336,7 @@ function g_page_about(): void
        . '<h2>お金の話（隠さずに書きます）</h2>'
        . '<p>この道具は当社の製品でもあります。同じものを'
        . '<a href="https://kappstore.exbridge.jp/app.php?id=dd868beae043026b&ref=giin-about">'
-       . '買い切り55,000円（税込）</a>で販売していて、議員マスタを変えれば別の都道府県でも作れます。'
+       . '買い切り550,000円（税込）</a>で販売していて、議員マスタを変えれば別の都道府県でも作れます。'
        . 'このサイトはその実物でもあります。</p>'
        . '<p>また当社は、'
        . '<a href="https://exbridge.jp/solution/seiji-dantai/?ref=giin-about">'
