@@ -377,6 +377,8 @@ def codex_batch(items, workdir):
             # 名簿に label がある人は愛知の経営者ではない（2026-12-15 ユーザー指示で、愛知以外の経営者も名簿に足せるようにした）
             _lb = X.owners()[it["post"]["screen_name"]].get("label")
             cases[-1]["投稿した人の種類"] = "愛知の経営者" if not _lb else _lb + "（愛知の人ではない。「同じ地域」とは書かない。相手の事業の中身を受け止め、事実を1つ添える。売り込みは書かない）"
+            if X.owners()[it["post"]["screen_name"]].get("note"):   # その人に書かないこと（2026-12-21 猪股さん）
+                cases[-1]["投稿した人の種類"] += "。" + X.owners()[it["post"]["screen_name"]]["note"]
         if X.is_academic(it["post"]):
             cases[-1]["投稿した人の種類"] = "東海の大学の研究者（" + X.academics()[it["post"]["screen_name"]]["affiliation"] + "）。研究の中身を受け止め、論文トラッカーのリンク候補があれば優先する"
         if it.get("url", "").startswith("https://xb4g.com/giin/tracker/"):
@@ -657,10 +659,10 @@ def make_item(p, field, mmdd, r=None):
     if ow.get("link") and not tr and re.search(ow.get("rx") or OWNER_RX, p["text"]):
         lk = ow["link"]
         url = with_ref(lk["url"], ref)
-        label = f"システム: {lk['name']}"
+        label = f"{'電子書籍' if lk.get('kind') == '本' else 'システム'}: {lk['name']}"   # kind=本 は当社が書いた本（2026-12-21 猪股さん）
         what = f"{lk['name']}: {lk['what']}"
         facts = {"説明": lk["what"]}
-        fb = lk["what"].split("。")[0] + "を開発しています。"
+        fb = lk.get("fb") or (lk["what"].split("。")[0] + "を開発しています。")
         links = []
     if not url and not links:
         return None
