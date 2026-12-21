@@ -316,6 +316,38 @@ footer{margin-top:36px;padding:24px 0 40px;border-top:1px solid var(--line);colo
   </div>
 </section>
 
+<?php /* X-Direct Kurage Mind の区画（2026-12-21 ユーザー「kurage.exbridge.jp と xb4g.com にも入れて」）。
+   冊数と本6冊（『AIシステム基盤の作り方』『Mindのビジョン』は必ず先頭・残りは新しい順）は、同じサーバーの Mind のデータを読むだけで出す。読めなければ区画ごと出さない。 */
+$xm = array(); $xm_n = 0;
+try {
+  $xm_db = new PDO('sqlite:/home/users/1/exbridge/web/exbridge_jp/exdirect/mind/data/mind.sqlite', null, null, array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY));
+  $xm_n = (int)$xm_db->query("SELECT COUNT(*) FROM books WHERE status='public' AND price_yen>0")->fetchColumn();
+  foreach ($xm_db->query("SELECT slug,title,subtitle FROM books WHERE status='public' AND price_yen>0 ORDER BY CASE slug WHEN 'ai-kiban' THEN 0 WHEN 'mind-vision' THEN 1 ELSE 2 END, created_at DESC, slug LIMIT 6") as $xm_r) {
+    $xm_t = (string)$xm_r['title'];
+    if (trim((string)$xm_r['subtitle']) === '' && preg_match('/^(.+?)\s*[―｜]\s*(.+)$/u', $xm_t, $xm_m)) { $xm_t = $xm_m[1]; }
+    if (preg_match('/^[a-z0-9-]+$/', (string)$xm_r['slug'])) { $xm[] = array((string)$xm_r['slug'], $xm_t); }
+  }
+  $xm_db = null;
+} catch (Throwable $e) { $xm = array(); }
+if ($xm): ?>
+<style>.xmind p{font-size:14.5px;line-height:1.85;margin:0 0 12px}
+.xmind .bk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.xmind .bk a{display:block;text-decoration:none;color:inherit;font-size:12.5px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.xmind .bk img{display:block;width:100%;height:auto;border:1px solid #e2e8f0;border-radius:4px;box-shadow:0 3px 10px rgba(15,23,42,.15);background:#fff;margin:0 0 6px}
+.xmind .go{display:inline-block;padding:10px 16px;border-radius:10px;background:#0a8f85;color:#fff;font-weight:700;text-decoration:none}
+@media(max-width:720px){.xmind .bk{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+<section id="mind" class="xmind">
+  <div class="sec-head"><h2>AIが読める電子書籍 — X-Direct Kurage Mind</h2><a class="more" href="https://www.exdirect.net/mind/#ref=xb4g-top-mind" target="_blank" rel="noopener">本の一覧 →</a></div>
+  <p>業務システムの作り方から時事の調べものまでを電子書籍にして、当社のストア X-Direct Kurage Mind で販売しています。いま<?php echo (int)$xm_n; ?>冊あります。どの本も、Claude Code などの AI に読ませて、AI と一緒に読み進められます。</p>
+<div class="bk">
+<?php foreach ($xm as $xm_b): ?>
+  <a href="https://www.exdirect.net/mind/<?php echo $h($xm_b[0]); ?>#ref=xb4g-top-mind" target="_blank" rel="noopener"><img src="https://www.exdirect.net/mind/pub/<?php echo $h($xm_b[0]); ?>/cover.jpg" alt="電子書籍『<?php echo $h($xm_b[1]); ?>』の表紙" width="960" height="1536" loading="lazy"><?php echo $h($xm_b[1]); ?></a>
+<?php endforeach; ?>
+</div>
+<a class="go" href="https://www.exdirect.net/mind/#ref=xb4g-top-mind" target="_blank" rel="noopener">本の一覧を見る（X-Direct Kurage Mind）</a>
+</section>
+<?php endif; ?>
+
 <section id="maker">
   <div class="sec-head"><h2>つくっている人</h2>
     <a class="more" href="https://kurage.exbridge.jp/">個人サイトを見る →</a></div>
