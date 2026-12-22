@@ -51,5 +51,27 @@
   "giin": [
    "renho"
   ]
+ },
+ {
+  "slug": "jpyc-okabe",
+  "title": "岡部典孝とJPYC",
+  "subtitle": "日本円ステーブルコインを出すまでと、発行から1年を、本人の言葉と報道でたどる",
+  "url": "https://www.exdirect.net/mind/jpyc-okabe",
+  "cover": "https://www.exdirect.net/mind/pub/jpyc-okabe/cover.jpg",
+  "lead": "円建てのステーブルコイン JPYC を発行した岡部典孝氏が、資金決済法の改正で「電子決済手段」の制度ができるまでと、発行からの1年をどう語ってきたかを、本人の発信と報道・会社の発表でたどる電子書籍です。最後の章では、当社が JPYC での支払いをシステムに組み込んだ例を書いています。",
+  "trackers": [
+   "stablecoin"
+  ]
+ },
+ {
+  "slug": "jpycpay",
+  "title": "JPYC決済の始め方",
+  "subtitle": "AIエージェントが買えるお店にする x402 入門",
+  "url": "https://www.exdirect.net/mind/jpycpay",
+  "cover": "https://www.exdirect.net/mind/pub/jpycpay/cover.jpg",
+  "lead": "円建てステーブルコイン JPYC での支払いを、お店のシステムに組み込む手順を書いた電子書籍です。本を Claude Code に読ませると、AI がお店の商品や有料の情報を、AI エージェントが JPYC で買える形（x402）にするところまで一緒に進めます。",
+  "trackers": [
+   "stablecoin"
+  ]
  }
 ]
