@@ -176,6 +176,45 @@ def mind_book_catalog():
     return out
 
 
+_BOOKS = None
+
+
+def book_hits(text, k=2):
+    """投稿に合う Mind の本を、本ごとの話題の言葉で当てる（2026-12-24 ユーザー指示「X返信案のリンクにも mind の書籍の URL が関連すれば付けて」）。
+    言葉は Mind の返信候補（kmind/xreply）と同じ keywords.json（手で書いた語が勝つ）と keywords_auto.json（新しい本は向こうが自動で足す）。
+    空白でつないだ語は、全部の語が本文にあるときだけ当たる。トラッカー・システム・経済指標が当たった投稿にも、同じ決まりで本を探す"""
+    global _BOOKS
+    if _BOOKS is None:
+        kd = os.path.join(WORK, "kmind", "xreply")
+
+        def _load(f):
+            try:
+                j = json.load(open(os.path.join(kd, f), encoding="utf-8"))
+            except (OSError, ValueError):
+                return {}
+            return j.get("books", j) if f == "keywords.json" else j
+        hand, auto = _load("keywords.json"), _load("keywords_auto.json")
+        live = {b["url"].rsplit("/", 1)[1]: b for b in mind_book_catalog()}
+        _BOOKS = [(live[s], [w for w in (hand.get(s) or auto.get(s) or []) if isinstance(w, str)]) for s in live]
+    t = text.lower()
+    out = []
+    for b, ws in _BOOKS:
+        if any(all(x.lower() in t for x in w.split()) for w in ws):
+            out.append(dict(b))
+    return out[:k]
+
+
+def mind_block(slug, ref):
+    """本を付けた返信案の最後に必ず付ける Mind の説明とビジョンの本（kmind/xreply/run.py の mind_block と同じ文。2026-12-22 に決めた）"""
+    L = ["この本は、私が経営者として書き、X-Direct Kurage Mind で出しています。",
+         "Mind は、知識ならAIに聞けば済む時代に、経営者が自分の考えや判断、思いを本にして、下書きの段階からファンに応援してもらう場所です。",
+         "Mind の本は MCP に対応していて、AI が読めます。買った本を Claude などの AI に読ませると、内容を聞いたり、出どころを一緒に確かめたりできます。"]
+    if slug != "mind-vision":
+        L += ["どこを目指しているかは『X-Direct Kurage Mindのビジョン』に書きました。",
+              with_ref("https://www.exdirect.net/mind/mind-vision", ref + "-vision")]
+    return "\n".join(L)
+
+
 def related_links(text, k=8):
     """投稿の本文に近いページを、2文字の組の重なり（珍しい組ほど重い）で k 件まで選ぶ。最後に選ぶのは codex"""
     cat, df = link_catalog()
@@ -362,8 +401,8 @@ def codex_batch(items, workdir):
     """全候補の文案を codex に1回で書かせる（codex は1回で2万トークン近く使うので、1件ずつ呼ばない）"""
     schema = {"type": "object", "additionalProperties": False, "required": ["replies"],
               "properties": {"replies": {"type": "array", "items": {
-                  "type": "object", "additionalProperties": False, "required": ["id", "link", "link2", "drafts"],
-                  "properties": {"id": {"type": "string"}, "link": {"type": "integer"}, "link2": {"type": "integer"}, "drafts": {"type": "array", "items": {
+                  "type": "object", "additionalProperties": False, "required": ["id", "link", "link2", "book", "drafts"],
+                  "properties": {"id": {"type": "string"}, "link": {"type": "integer"}, "link2": {"type": "integer"}, "book": {"type": "integer"}, "drafts": {"type": "array", "items": {
                       "type": "object", "additionalProperties": False, "required": ["type", "text"],
                       "properties": {"type": {"type": "string"}, "text": {"type": "string"}}}}}}}}}
     sp = os.path.join(workdir, "codex-schema.json"); op = os.path.join(workdir, "codex-out.json")
@@ -387,6 +426,8 @@ def codex_batch(items, workdir):
             cases[-1]["付ける経済指標のカード"] = it["label"]
         if it["links"]:
             cases[-1]["リンク候補"] = [dict(番号=i + 1, 種類=l["種類"], 題名=l["題名"], 説明=l["説明"]) for i, l in enumerate(it["links"])]
+        if it.get("books"):
+            cases[-1]["合う電子書籍"] = [dict(番号=i + 1, 題名=b["題名"], 説明=b["説明"]) for i, b in enumerate(it["books"])]
     prompt = f"""名古屋のシステム開発会社（株式会社エクスブリッジ）の担当者として、X の投稿への返信文を、下の候補それぞれに2つ書いてください（その投稿に合う型を2つ選び、どちらもそのまま投稿できる出来にする）。ファイルの読み書きやコマンドの実行はしないでください。
 
 # いちばん大事なこと
@@ -411,6 +452,7 @@ def codex_batch(items, workdir):
 - 候補に「付ける経済指標のカード」がある場合（カードは必ず付く）、link は 0 にする。1文目は相手の投稿の出来事や言葉を受け止め、「カードに出る指標」の値と時点は2文目以降で添えて、投稿の出来事と数字をつなぐ。指標の名前や値から書き始めない（毎回同じ書き出しになり、決まり文句に見える）
 - 「経済指標」があり、投稿が為替・金利・物価・景気の話なら、経済指標のカードを link に選んでよい（経営者の投稿には特に合う）。数字は「経済指標」に書いてある値と時点だけを使い、「〜月時点で」と時点を必ず添える。値の良し悪しや先行きの予想は書かない
 - 「投稿した人の種類」が「愛知の経営者」の候補は、つながりたい相手。同じ地域の経営者として、相手の仕事の中身（業種・現場・悩み）を受け止め、経営の実務に役立つ事実（賃金・人手・物価・金利・制度の答弁や統計）を1つ添える。政治の話に引き込まない。売り込みや「ご相談ください」は書かない。投稿が日常・告知・宣伝だけで、添える事実が無ければ drafts を空にする
+- 候補に「合う電子書籍」があり、その本が投稿の中身にそのまま合うなら、book にその番号を入れる（こじつけになるなら 0。リンク候補で本を選んだときも 0）。book を入れたら、文の最後の一文で「〜を本にまとめました」と自然に触れてよい（題名と説明に書いてあることだけ。本は当社の代表が経営者として書いた本。売り込みの言葉は使わない）。本の URL と本の説明はこちらで付けるので、文には書かない
 - 「関連する質問主意書」を使うときは、件名と提出者・提出日だけを事実として書く（答弁書の中身は書かない）
 
 {STYLE}
@@ -418,7 +460,7 @@ def codex_batch(items, workdir):
 # 候補
 {json.dumps(cases, ensure_ascii=False, indent=1)}
 
-replies に、候補の id ごとに link（選んだリンク候補の番号。無ければ 0）、link2（2つ目。無ければ 0）と drafts（type と text を2つ）を入れて返してください。"""
+replies に、候補の id ごとに link（選んだリンク候補の番号。無ければ 0）、link2（2つ目。無ければ 0）、book（合う電子書籍の番号。無ければ 0）と drafts（type と text を2つ）を入れて返してください。"""
     env = dict(os.environ, PATH=os.path.dirname(CODEX_BIN) + ":" + os.environ.get("PATH", ""))   # codex は node で動く
     r = subprocess.run([CODEX_BIN, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-m", CODEX_MODEL,
                         "--output-schema", sp, "-o", op, "-"], input=prompt, capture_output=True, text=True,
@@ -426,7 +468,7 @@ replies に、候補の id ごとに link（選んだリンク候補の番号。
     if r.returncode != 0 or not os.path.exists(op):
         raise RuntimeError(f"codex が失敗: {r.stderr[-500:]}")
     rep = json.loads(open(op, encoding="utf-8").read())["replies"]
-    return {x["id"]: x["drafts"] for x in rep}, {x["id"]: (x.get("link", 0), x.get("link2", 0)) for x in rep}
+    return {x["id"]: x["drafts"] for x in rep}, {x["id"]: (x.get("link", 0), x.get("link2", 0), x.get("book", 0)) for x in rep}
 
 
 # ---- カードを付ける（2026-10-19）----
@@ -666,12 +708,18 @@ def make_item(p, field, mmdd, r=None):
         facts = {"説明": lk["what"]}
         fb = lk.get("fb") or (lk["what"].split("。")[0] + "を開発しています。")
         links = []
+    books = [b for b in book_hits(p["text"] + " " + (p.get("name") or "") + " " + (p.get("screen_name") or ""))
+             if b["url"] not in {l["url"] for l in links}]
+    if not url and not links and books:
+        what = "下のリンク候補（当社が書いた電子書籍）"
+        label = "関連ページ（トラッカー未作成）"
+        links, books = books, []
     if not url and not links:
         return None
     for a in facts.get("発言", []) if isinstance(facts, dict) else []:
         a.pop("_sid", None)
     return {"id": p["id"], "post": p, "r": r or {}, "what": what, "facts": facts, "url": url, "label": label, "fb": fb,
-            "links": links, "ref": ref}
+            "links": links, "books": books, "ref": ref}
 
 
 
@@ -685,7 +733,7 @@ def finish(items, texts, picks):
     """codex の答え（文案・選んだリンク）を検査して、ページに出すカードにする"""
     cards = []
     for it in items:
-        n, n2 = picks.get(it["id"], (0, 0))
+        n, n2, nb = (tuple(picks.get(it["id"], ())) + (0, 0, 0))[:3]
         tracker_url = it["url"] if it["url"].startswith("https://xb4g.com/giin/tracker/") else ""
         if tracker_url and it["links"] and 1 <= n <= len(it["links"]):
             # トラッカー＋LP：LP を先に、トラッカーを2つ目に
@@ -710,18 +758,27 @@ def finish(items, texts, picks):
                 it["label"] += f"＋「{l2['題名'][:30]}」"
         if not it["url"]:
             continue   # 関連ページ（デモ・ブログ・note・個別のトラッカー）が選ばれなかった
+        # 合う電子書籍（言葉で当てた本）を codex が選んだら、URL の行に本を足す（2026-12-24）
+        bk = it.get("books") or []
+        if 1 <= nb <= len(bk) and bk[nb - 1]["url"] not in it["url"]:
+            it["url"] += "\n" + with_ref(bk[nb - 1]["url"], it["ref"])
+            it["label"] += f"＋本「{bk[nb - 1]['題名'][:30]}」"
+        # Mind の本の URL が入った案には、最後に必ず Mind の説明とビジョンの本を付ける（2026-12-22「必ず mind の説明、リンクを」）。
+        # 字数の検査（280）は説明を付ける前の本文と URL で行う
+        mb = re.search(r"https://www\.exdirect\.net/mind/([a-z0-9-]+)", it["url"])
+        tail = ("\n\n" + mind_block(mb.group(1), it["ref"])) if mb else ""
         drafts = []
         for d in texts.get(it["id"], []):
             t = re.sub(r"https?://\S+", "", d.get("text", "")).strip()
             why = check(it, t)
             if not why:   # 検査に通らない案（引用の不一致・事実に無い数字など）は出さない
-                drafts.append({"type": d.get("type", ""), "text": t + "\n" + it["url"]})
+                drafts.append({"type": d.get("type", ""), "text": t + "\n" + it["url"] + tail})
         if not texts.get(it["id"]):
             continue   # codex が「返信しないほうがよい」と判断した投稿
         if not drafts:
             if not it["fb"]:
                 continue
-            drafts = [{"type": "定型文（codex の案はすべて検査で落ちた）", "text": it["fb"] + "\n" + it["url"]}]
+            drafts = [{"type": "定型文（codex の案はすべて検査で落ちた）", "text": it["fb"] + "\n" + it["url"] + tail}]
         cards.append({"p": it["post"], "r": it["r"], "label": it["label"], "drafts": drafts})
     return cards
 
