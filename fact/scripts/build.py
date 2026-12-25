@@ -158,6 +158,15 @@ def build_q(c, q):
                   f'<span class="src">{jp(p["date"])}・{e(p["meeting"])}・{e(p["speaker"])}　<a href="{e(p["url"])}" target="_blank" rel="noopener">会議録で読む</a></span></div>'
                   for p in q["points"])
     opn = "".join(f'<li>{e(o["text"])}（<a href="{e(o["url"])}" target="_blank" rel="noopener">会議録</a>）</li>' for o in q["open"])
+    # 議員本人についての問いだけ、本人の説明と公表資料（総務省の収支報告書など）を出どころつきで並べる
+    # （2026-12-26 利用者「国会ファクトに本人の説明の欄も足して」。会議録に無い事実はこの欄にだけ書く）
+    selfs = q.get("self") or []
+    self_sec = ("<section class=\"fq\"><h2>本人の説明と公表資料</h2>"
+                "<p class=\"src\">会議録に無い事柄は、本人の説明と、総務省などが公表した資料だけを、出どころへのリンクつきで並べます。</p>"
+                + "".join(f'<div class="pt"><b>{e(s["text"])}</b>'
+                          + (f'<blockquote class="kq">{e(s["quote"])}</blockquote>' if s.get("quote") else "")
+                          + f'<span class="src">{e(s["source"])}　<a href="{e(s["url"])}" target="_blank" rel="noopener">出どころを見る</a></span></div>'
+                          for s in selfs) + "</section>") if selfs else ""
     desc = q["lead"][:118]
     faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q["question"], "acceptedAnswer": {"@type": "Answer", "text": q["lead"]}}]}
     ld = {"@context": "https://schema.org", "@graph": [
@@ -168,8 +177,9 @@ def build_q(c, q):
     body = f"""<section class="hero"><p class="crumb"><a href="{BASE}">{SITE}</a> › 問い</p>
 <h1>{e(q["question"])}</h1>
 <p class="lead-ans">{e(q["lead"])}</p>
-<p class="src">確かめた日：{jp(q["checked_at"])}。答えの文は、下に引いた会議録の原文の範囲で書いています。</p></section>
+<p class="src">確かめた日：{jp(q["checked_at"])}。答えの文は、下に引いた会議録の原文{"と「本人の説明と公表資料」" if selfs else ""}の範囲で書いています。</p></section>
 <section class="fq"><h2>国会の記録</h2>{pts}</section>
+{self_sec}
 <section class="fq"><h2>まだ決まっていないこと・議論が続いていること</h2><ul>{opn}</ul></section>
 <section class="fq"><h2>この話題を国会で取り上げた党</h2>
 <p class="src">{jp(first)}から、この話題にふれた議員の質疑は{len(qs):,}件、政府の答弁は{len(gov):,}件、取り上げた議員は{members}人です（会派ごとの質疑の件数）。</p>{bars}</section>
@@ -192,6 +202,7 @@ def build_index(qs):
 <li><b>答えは、会議録の原文で確かめられる範囲だけを書きます。</b>すべての答えに、国会会議録へのリンクを付けます。</li>
 <li><b>「デマ」「誤り」のような判定のラベルは付けません。</b>記録を並べ、判断は読む人にお任せします。</li>
 <li><b>個人の投稿は載せません。</b>問いは、よく見かける疑問を当サイトの言葉で書き直したものです。</li>
+<li><b>議員本人についての問いでは、会議録に無い事柄を「本人の説明と公表資料」の欄に分けて書きます。</b>載せるのは本人の説明と、総務省などが公表した資料だけで、出どころへのリンクを付けます。</li>
 <li><b>どの党も同じ決まりで扱います。</b>党ごとの質疑の件数と、各党の最近の質疑を並べます。</li>
 <li><b>AIが会議録から下書きを作り、人が原文と照らして確かめてから公開します。</b>確かめた日を各ページに書きます。</li>
 <li><b>誤りのご指摘は、お問い合わせから受け付けます。</b>直した内容は確かめた日とあわせて残します。</li>
