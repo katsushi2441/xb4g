@@ -195,12 +195,26 @@ function g_exb_about(string $ref): string
     return '<section class="exb-about" style="max-width:1080px;margin:32px auto 0;padding:18px 16px 8px;border-top:1px solid #d6dde3;font-size:13.5px;line-height:1.75;color:#33414d;background:transparent;box-sizing:border-box;text-align:left"><h2 style="font-size:15px;line-height:1.5;margin:0 0 6px;color:#1f2d38;font-weight:700">エクスブリッジについて</h2><p style="margin:0 0 8px">このページは、名古屋のシステム開発会社・株式会社エクスブリッジが運営しています。AIを使って中小企業の業務システムを作り、保守契約・月額のシステム利用料・要件定義なしで使える買い切りの業務システムを <a href="https://kappstore.exbridge.jp/#ref=' . $ref . '">Kurage App Store</a> で販売しています。</p><dl style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 8px"><dt style="font-weight:700">会社名</dt><dd style="margin:0">株式会社エクスブリッジ（EXBRIDGE, Inc.）</dd><dt style="font-weight:700">所在地</dt><dd style="margin:0">愛知県名古屋市瑞穂区内浜町34-9 305</dd><dt style="font-weight:700">設立</dt><dd style="margin:0">2004年4月</dd><dt style="font-weight:700">資本金</dt><dd style="margin:0">1億250万円</dd><dt style="font-weight:700">代表取締役</dt><dd style="margin:0">小嶋 篤</dd><dt style="font-weight:700">法人番号</dt><dd style="margin:0">4180001056508</dd><dt style="font-weight:700">事業</dt><dd style="margin:0">AIを使った業務システムの開発、Kurage App Store の運営、AI-IT顧問</dd></dl><p style="margin:0"><a href="https://exbridge.jp/profile.html#ref=' . $ref . '">会社概要</a>　<a href="https://exbridge.jp/vibeblog/2026-11-03-exbridge-yameta-3tsu-hoshu-getsugaku-youken.html#ref=' . $ref . '">エクスブリッジがやめた3つ</a>　<a href="https://exbridge.jp/ai-it-komon.html#ref=' . $ref . '">AI-IT顧問</a>　<a href="https://exbridge.jp/contact.php#ref=' . $ref . '">お問い合わせ</a></p></section>';
 }
 
+/**
+ * 自社の PR の欄（電子書籍の本棚・AIシステム基盤の資料・サービスのカード）。全トラッカー共通（2026-12-25 ユーザー「他のトラッカーにも同じようにPRして」）。
+ * 中身は kpayload/scripts/company-pr.ts から書き出した lib/company_pr.html（手で直さない）。当社の公開先（xb4g.com）でだけ出す
+ */
+function g_company_pr(string $ref): string
+{
+    if (($_SERVER['HTTP_HOST'] ?? '') !== 'xb4g.com') { return ''; }
+    $f = __DIR__ . '/company_pr.html';
+    if (!is_file($f)) { return ''; }
+    $page = trim(preg_replace('~[^A-Za-z0-9_-]+~', '-', parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '-') ?: 'index';
+    return '<div style="max-width:1080px;margin:24px auto 0;padding:0 16px;box-sizing:border-box">'
+         . str_replace(['{REF}', '{PAGE}'], [$ref, $page], (string) file_get_contents($f)) . '</div>';
+}
+
 function g_foot(): void
 {
     g_share_fallback();
     if (G_APP === 'tracker') { g_foot_tracker(); return; }
     $u = g_meta('updated_at'); $f = g_meta('range_from');
-    echo '</main><footer class="site"><div class="inner">'
+    echo '</main>' . g_company_pr('giin') . '<footer class="site"><div class="inner">'
        . '<p><b>出典</b>：国立国会図書館 国会会議録検索システム（発言本文・会議名・日付）／'
        . '衆議院 会派別議員一覧／参議院議員情報（smartnews-smri/house-of-councillors, MIT）。'
        . '本文の全文は各会議録でご確認ください。</p>'
@@ -683,7 +697,7 @@ function g_pager(int $page, int $total, int $per, string $base): void
 function g_foot_tracker(): void
 {
     $own = ($_SERVER['HTTP_HOST'] ?? '') === 'xb4g.com';
-    echo '</main><footer class="site"><div class="inner">'
+    echo '</main>' . g_company_pr('kokkai-tracker') . '<footer class="site"><div class="inner">'
        . '<p><b>出典</b>：国立国会図書館 国会会議録検索システム（発言本文・会議名・日付）。本文の全文は各会議録でご確認ください。</p>'
        . '<p><b>このサイトについて</b>：テーマの語を含む発言を会議録から機械的に集め、抜粋と会議録へのリンクを並べています。'
        . '要約・論評・賛否の判定は行いません。特定の政党・候補者を支援する目的のサイトではありません。'
