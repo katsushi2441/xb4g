@@ -1087,9 +1087,21 @@ if __name__ == "__main__":
     ap.add_argument("--posts")
     ap.add_argument("--deploy", action="store_true")
     ap.add_argument("--url", help="この1件だけ返信候補を作り、結果を JSON で標準出力に出す")
+    ap.add_argument("--tracker", help="--url のとき付けるトラッカーを key で指定する（例 hibochusho-isharyo）。"
+                    "2026-12-26 利用者「誹謗中傷と慰謝料のトラッカーで返信案作って」")
     a = ap.parse_args()
     if a.url:
-        print(json.dumps(one(a.url), ensure_ascii=False))
+        if a.tracker:
+            _tr = next((t for t in X.load_trackers() if t["key"] == a.tracker), None) if hasattr(X, "load_trackers") else None
+            if _tr is None:
+                _all = json.load(open(os.path.join(os.path.dirname(HERE), "data", "trackers.json"), encoding="utf-8"))
+                _all = _all if isinstance(_all, list) else _all.get("trackers", list(_all.values()))
+                _tr = next((t for t in _all if t.get("key") == a.tracker), None)
+            if _tr is None:
+                print(json.dumps({"message": f"トラッカー {a.tracker} が trackers.json にありません"}, ensure_ascii=False))
+                sys.exit(1)
+            X.match_tracker = lambda field, text, _t=_tr: _t
+        print(json.dumps(one(a.url, use_cache=not a.tracker), ensure_ascii=False))
         sys.exit(0)
     pp = a.posts or sorted(glob.glob(os.path.join(X.OUT, datetime.date.today().isoformat(), "posts-*.json")))[-1]
     out, n = build(pp)
