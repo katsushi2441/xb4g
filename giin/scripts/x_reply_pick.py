@@ -73,14 +73,22 @@ def fx_timeline(handles, since_ts, workers=4):
         try:
             res = json.loads(r).get("results") or []
         except ValueError:
-            return []
+            res = []
+        if not res:   # 404・500・空。投稿が無いのではなく読めていない
+            return None
         return [x for x in res if x.get("type") == "status" and (x.get("created_timestamp") or 0) >= since_ts
                 and not x.get("replying_to") and not x.get("reposted_by")]
-    out = []
+    # 混んでいると 404・500 で空が返る（2026-12-26 実測: 60人中23人）。すぐ読み直しても同じなので、読めなかった人を覚えておく
+    out, handles = [], list(handles)
     with cf.ThreadPoolExecutor(workers) as ex:
-        for res in ex.map(one, handles):
-            out += res
+        for h, res in zip(handles, ex.map(one, handles)):
+            if res is None:
+                TIMELINE_MISS.append(h)
+            out += res or []
     return out
+
+
+TIMELINE_MISS = []   # この回で読めなかった人（収集の最後に人数を出す）
 
 
 SEARCH_DOWN = {"down": False}
@@ -308,6 +316,17 @@ def trackers():
     return json.load(open(os.path.join(ROOT, "data", "trackers.json"), encoding="utf-8"))
 
 
+MUTUALS_PATH = "/home/kojima/work/kmind/xreply/data/watch.json"   # 相互フォロー（kmind/xreply/mutuals.py が作る）
+
+
+def mutuals():
+    """相互フォローの人のアカウント（小文字）。一覧が無い・壊れているときは空"""
+    try:
+        return {w["handle"].lower() for w in json.load(open(MUTUALS_PATH, encoding="utf-8"))}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def queries(since_ts, min_faves):
     qs = set()
     for t in trackers():
@@ -377,10 +396,20 @@ def collect(args):
         aichi = ["愛知", "名古屋"]
     kl = {h.lower() for h in kok}
     local = [h for h in sorted(reg) if h.lower() not in kl and any(a in str(reg[h]) for a in aichi)]
-    rest = [h for h in sorted(reg) if h.lower() not in kl and h not in set(local)]
-    handles = kok + local + ([] if down else rest)
-    print(f"読む人: 国会議員 {len(kok)}人・愛知の議員と首長 {len(local)}人" + ("" if not down else f"（検索が止まっているので、ほかの {len(rest)}人は読まない）"), flush=True)
+    #  - 相互フォローの政治家は、前職などで国会議員の名簿に無くても、検索が止まっていても必ず読む
+    #    （2026-12-26 ユーザー指示。前参議院議員の浜田聡さんの投稿が1週間0件だった）。一覧は kmind/xreply の見張りと同じもの
+    mut = mutuals()
+    mutual = [h for h in sorted(reg) if h.lower() in mut and h.lower() not in kl and h not in set(local)]
+    rest = [h for h in sorted(reg) if h.lower() not in kl and h not in set(local) | set(mutual)]
+    handles = mutual + kok + local + ([] if down else rest)
+    print(f"読む人: 相互フォローの政治家 {len(mutual)}人・国会議員 {len(kok)}人・愛知の議員と首長 {len(local)}人" + ("" if not down else f"（検索が止まっているので、ほかの {len(rest)}人は読まない）"), flush=True)
     npol = 0
+    # 相互フォローの政治家は、時系列が読めない回があるので Yahoo!リアルタイム検索（ID:）でも読む（人数が少ないのでどの回も）
+    for h in mutual:
+        for x in yahoo_search(f"ID:{h}", since_ts):
+            if ((x.get("author") or {}).get("screen_name") or "").lower() != h.lower() or x["id"] in seen or (x.get("created_timestamp") or 0) < since_ts or x.get("replying_to"):
+                continue
+            s = slim(x); s["query"] = "from:議員一覧"; seen[x["id"]] = s; npol += 1
     for i in range(0, len(handles), 20):
         if over("議員一覧"):
             break
@@ -451,6 +480,8 @@ def collect(args):
         if is_politician(v) and v.get("screen_name"):
             reg[v["screen_name"]] = v.get("name") or ""
     json.dump(dict(sorted(reg.items())), open(reg_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if TIMELINE_MISS:
+        print(f"時系列を読めなかった人 {len(set(TIMELINE_MISS))}人: {'・'.join(sorted(set(TIMELINE_MISS))[:20])}")
     print(f"議員一覧 {len(reg)}人" + (f"（持ち時間切れで打ち切り: {'・'.join(cut)}）" if cut else ""))
     stamp = datetime.datetime.now().strftime("%H%M")
     p = os.path.join(OUT, day, f"posts-{stamp}.json")
